@@ -1,0 +1,43 @@
+services:
+  fuseki:
+    image: stain/jena-fuseki:latest
+    container_name: tautiba-fuseki
+    ports:
+      - "${FUSEKI_PORT:-3030}:3030"
+    volumes:
+      - ./fuseki:/fuseki
+    environment:
+      ADMIN_PASSWORD: admin
+    networks:
+      - fuseki-network
+
+  ldf-python:
+    build:
+      context: ./ldf-python
+    container_name: tautiba-ldf-python
+    ports:
+      - "${LDF_PORT:-5000}:5000"
+    networks:
+      - ldf-network
+
+  linked-data:
+    build:
+      context: ./linked-data
+    container_name: tautiba-linked-data
+    ports:
+      - "${LINKED_DATA_PORT:-4000}:4000"
+    volumes:
+      - ./data:/app/data:ro
+    environment:
+      DATA_FILE: /app/data/tautiba_datacube.ttl
+      LOCAL_BASE: ${LINKED_DATA_PUBLIC_BASE:-http://localhost:4000/tautiba-rdf-datacube}
+    networks:
+      - linked-data-network
+
+networks:
+  fuseki-network:
+    name: tautiba-fuseki-network
+  ldf-network:
+    name: tautiba-ldf-network
+  linked-data-network:
+    name: tautiba-linked-data-network

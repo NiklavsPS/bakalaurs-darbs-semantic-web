@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDF publicēšanas metožu salīdzinājums</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="jsErrorBanner" class="error-banner" style="display:none" onmouseenter="this.style.display='none'"></div>
+
+  <header class="app-header">
+    <div class="app-header-title">
+      <p class="eyebrow">Bakalaura darbs · Niklāvs Pauls Strazdiņš · 2026</p>
+      <h1>Semantiskā tīmekļa datu publicēšanas metožu salīdzinājums</h1>
+    </div>
+    <div class="status-grid" id="statusGrid"></div>
+  </header>
+
+  <main class="layout">
+    <aside class="control-panel">
+      <section class="section">
+        <h2>Darba scenārijs</h2>
+        <select id="scenario">
+          <option value="distribution">Tautību sadalījums teritorijā un gadā</option>
+          <option value="trend">Vienas tautības izmaiņas pa gadiem</option>
+          <option value="regionComparison">Vienas tautības salīdzinājums statistiskajos reģionos</option>
+        </select>
+      </section>
+
+      <section class="section">
+        <h2>Filtri</h2>
+        <label>
+          Teritorijas kods
+          <input id="area" value="lvdpa1078" autocomplete="off">
+        </label>
+        <label>
+          Gads
+          <input id="year" value="2021" inputmode="numeric" autocomplete="off">
+        </label>
+        <label>
+          Tautības kods
+          <select id="ethnicity"></select>
+        </label>
+      </section>
+
+      <section class="section">
+        <h2>Dereferencējams URI</h2>
+        <label>
+          Resurss
+          <input id="resourcePath" value="obs/0" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="section">
+        <h2>Eksperimenta iestatījumi</h2>
+        <label>
+          Atkārtojumu skaits
+          <input id="repetitions" value="5" inputmode="numeric" autocomplete="off">
+        </label>
+        <label>
+          Max paralēlie pieprasījumi
+          <input id="loadMaxConcurrency" value="16" inputmode="numeric" autocomplete="off">
+        </label>
+        <label>
+          Pieprasījumi uz līmeni
+          <input id="loadRequestsPerLevel" value="2" inputmode="numeric" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="actions">
+        <button id="runAll" class="btn-primary">Palaist visus</button>
+        <button id="runBenchmark" class="btn-primary btn-secondary">Atkārtots eksperiments</button>
+        <button id="runLoadTest" class="btn-primary btn-secondary">Traffic tests</button>
+        <button id="exportBenchmark" class="btn-outline">Eksportēt CSV</button>
+        <div class="action-row">
+          <button id="runSparql" class="btn-method btn-sparql">SPARQL</button>
+          <button id="runLinkedData" class="btn-method btn-uri">URI</button>
+          <button id="runLdf" class="btn-method btn-ldf">LDF</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+
+      <section class="map-shell">
+        <div class="map-copy">
+          <div>
+            <p class="eyebrow">Interaktīva atlase</p>
+            <h2>Latvijas statistiskie reģioni</h2>
+            <p id="selectedRegionText" class="map-hint">Izvēlies reģionu kartē vai atrodi mazāku teritoriju meklētājā.</p>
+          </div>
+          <div class="region-stats" id="regionStats">
+            <div><span>Kopā</span><strong>-</strong></div>
+            <div><span>Lielākā grupa</span><strong>-</strong></div>
+            <div><span>Avots</span><strong>-</strong></div>
+          </div>
+        </div>
+
+        <div class="map-panel">
+          <div class="latvia-map" role="img" aria-label="Klikšķināma Latvijas statistisko reģionu karte">
+            <button class="map-region region-kurzeme" data-area="lv00b" data-label="Kurzeme">
+              <span>Kurzeme</span><small>LV00B</small>
+            </button>
+            <button class="map-region region-vidzeme" data-area="lv00c" data-label="Vidzeme">
+              <span>Vidzeme</span><small>LV00C</small>
+            </button>
+            <button class="map-region region-riga" data-area="lv00a" data-label="Rīga">
+              <span>Rīga</span><small>LV00A</small>
+            </button>
+            <button class="map-region region-zemgale" data-area="lv009" data-label="Zemgale">
+              <span>Zemgale</span><small>LV009</small>
+            </button>
+            <button class="map-region region-latgale" data-area="lv005" data-label="Latgale">
+              <span>Latgale</span><small>LV005</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="territory-panel">
+          <div class="territory-heading">
+            <div>
+              <p class="eyebrow">Teritorijas</p>
+              <h2>Meklēt mazāku teritoriju</h2>
+            </div>
+            <span id="territoryCount">0</span>
+          </div>
+          <input id="territorySearch" class="territory-search" value="" placeholder="Piemēram: Rēzekne, Daugavpils, pagasts">
+          <div id="territoryList" class="territory-list">
+            <p class="placeholder-text">Ievadi nosaukumu, lai atrastu teritoriju.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="method-grid">
+        <article class="method-panel" id="sparqlPanel">
+          <div class="panel-heading">
+            <div>
+              <p class="method-index method-index-sparql">01</p>
+              <h2>SPARQL galapunkts</h2>
+            </div>
+            <span class="badge" id="sparqlBadge">gaida</span>
+          </div>
+          <div class="method-traits">
+            <span class="trait trait-server">Servera vaicājumi</span>
+            <span class="trait trait-fast">1 HTTP pieprasījums</span>
+            <span class="trait">Pilns SPARQL</span>
+          </div>
+          <div class="metrics" id="sparqlMetrics"></div>
+          <pre id="sparqlQuery" class="query-box"></pre>
+        </article>
+
+        <article class="method-panel" id="linkedDataPanel">
+          <div class="panel-heading">
+            <div>
+              <p class="method-index method-index-uri">02</p>
+              <h2>Dereferencējams URI</h2>
+            </div>
+            <span class="badge" id="linkedDataBadge">gaida</span>
+          </div>
+          <div class="method-traits">
+            <span class="trait trait-linked">Linked Data</span>
+            <span class="trait trait-uri">URI dereferencing</span>
+            <span class="trait">N+1 pieprasījumi</span>
+          </div>
+          <div class="metrics" id="linkedDataMetrics"></div>
+          <pre id="linkedDataTriples" class="query-box"></pre>
+        </article>
+
+        <article class="method-panel" id="ldfPanel">
+          <div class="panel-heading">
+            <div>
+              <p class="method-index method-index-ldf">03</p>
+              <h2>Linked Data Fragments</h2>
+            </div>
+            <span class="badge" id="ldfBadge">gaida</span>
+          </div>
+          <div class="method-traits">
+            <span class="trait trait-client">Klienta puse</span>
+            <span class="trait trait-many">Daudz pieprasījumu</span>
+            <span class="trait">Zema servera slodze</span>
+          </div>
+          <div class="metrics" id="ldfMetrics"></div>
+          <p class="method-note">LDF fragmenti tiek savienoti lietotnes pusē. Serveris apstrādā tikai vienkāršus triple-pattern pieprasījumus.</p>
+        </article>
+      </div>
+
+      <section class="results-shell">
+        <div class="results-header">
+          <div>
+            <p class="eyebrow">Rezultāti</p>
+            <h2>Vaicājumu atbildes</h2>
+          </div>
+          <div class="summary" id="summary">Nav palaistu eksperimentu.</div>
+        </div>
+
+        <div class="chart" id="chart"></div>
+
+        <div class="breakdown-shell">
+          <div class="breakdown-heading">
+            <div>
+              <h3 id="analysisTitle">Tautību sadalījums atlasītajā teritorijā</h3>
+              <span id="breakdownSource" class="source-label">Nav datu</span>
+            </div>
+          </div>
+          <div id="ethnicityBreakdown" class="ethnicity-breakdown"></div>
+          <div id="trendChart" class="trend-chart"></div>
+        </div>
+
+        <section class="benchmark-shell" id="benchmarkShell">
+          <div class="breakdown-heading">
+            <div>
+              <p class="eyebrow">Atkārtotie mērījumi</p>
+              <h3>Scenārija salīdzinājums</h3>
+            </div>
+            <span id="benchmarkMeta" class="meta-label">Nav palaists</span>
+          </div>
+          <div id="benchmarkTable"></div>
+          <div id="benchmarkInterpretation" class="interpretation"></div>
+        </section>
+
+        <section class="benchmark-shell" id="serverStatsShell">
+          <div class="breakdown-heading">
+            <div>
+              <p class="eyebrow">Servera puses statistika</p>
+              <h3>Kumulatīvie rādītāji pēc publicēšanas metodes</h3>
+            </div>
+            <button id="resetServerStats" class="btn-small">Atiestatīt</button>
+          </div>
+          <div id="serverStatsTable"><p class="placeholder-text">Statistika tiek ielādēta...</p></div>
+        </section>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metode</th>
+                <th>Teritorija</th>
+                <th>Tautība</th>
+                <th>Gads</th>
+                <th>Skaits</th>
+                <th>Īpatsvars</th>
+                <th>Novērojums</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr><td colspan="7" class="empty">Palaid eksperimentu, lai redzētu datus.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "semantic-web-publishing-experiment-app",
+  "version": "1.0.0",
+  "description": "Client application for comparing SPARQL, dereferenceable URI, and Linked Data Fragments publishing methods.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "semantic-web",
+    "rdf",
+    "sparql",
+    "linked-data",
+    "linked-data-fragments"
+  ],
+  "author": "",
+  "license": "ISC"
+}

@@ -1,0 +1,44 @@
+# Secrets and environment
+.env
+.zrok/
+
+# Large data files
+data/*.ttl
+ldf-python/data/*.ttl
+ldf-python/data/oxigraph_store/
+ldf-python/data/*.bak*
+ldf-python/data/.loaded
+
+# Fuseki runtime state
+fuseki/databases/
+fuseki/logs/
+fuseki/system/
+fuseki/system_files/
+fuseki/backups/
+
+# Node.js
+node_modules/
+experiment-app/node_modules/
+linked-data/node_modules/
+
+# Python
+__pycache__/
+ldf-python/__pycache__/
+.venv/
+*.pyc
+
+# Generated runtime files
+public-zrok-urls.txt
+public-pc-urls.txt
+*.tmp
+
+# Operational scripts
+Start-*.ps1
+Start-*.bat
+Stop-*.ps1
+Stop-*.bat
+Update-*.ps1
+Update-*.bat
+
+# Docs excluded from repo
+HOSTING.md

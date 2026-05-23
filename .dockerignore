@@ -1,0 +1,9 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/npm-debug.log
+ldf-python/data/oxigraph_store
+ldf-python/data/.loaded
+fuseki/logs
+fuseki/backups
